@@ -1,0 +1,9 @@
+name: dartpad_sdk_pages
+description: Builder for static DartPad Flutter WebWorker SDK assets
+publish_to: none
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+
+dependencies:
+  dartpad: ^0.2.2

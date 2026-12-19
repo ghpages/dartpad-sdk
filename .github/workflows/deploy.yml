@@ -1,0 +1,64 @@
+name: Build and Deploy DartPad Flutter SDK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Flutter SDK channel (stable, beta, main)
+        required: false
+        default: stable
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Dart SDK
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Install package:dartpad
+        run: dart pub get
+
+      - name: Build static DartPad Flutter SDK assets
+        env:
+          SDK_CHANNEL: ${{ github.event.inputs.channel || 'stable' }}
+        run: |
+          dart run dartpad setup flutter \
+            --channel="$SDK_CHANNEL" \
+            --web-sdk=copy \
+            --output=public
+          touch public/.nojekyll
+          ls -lh public
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
